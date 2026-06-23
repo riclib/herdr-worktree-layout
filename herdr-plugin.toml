@@ -1,0 +1,46 @@
+# herdr-worktree-layout — a tiny herdr plugin that lays a fixed three-pane layout
+# into every new/opened git worktree:
+#
+#   +---------------+--------+
+#   |  claude (75%) |        |
+#   +---------------+ viewer |     left column 60% wide, right (viewer) 40%
+#   | terminal(25%) | (40%)  |     left column split 75% claude / 25% terminal
+#   +---------------+--------+
+#
+# herdr-plus's layout format can't express custom split ratios or this geometry
+# (its splits chain off the previous pane and carry no size), so this plugin
+# builds it directly with herdr's native `pane split --ratio` instead. herdr-plus
+# is left to handle Projects and Quick Actions.
+
+id = "worktree-layout"
+name = "Worktree Layout"
+version = "0.1.0"
+min_herdr_version = "0.7.0"
+description = "Auto-build a shell / file-viewer / terminal layout in new git worktrees (launches the file viewer; leaves the shells empty)."
+platforms = ["linux", "macos"]
+
+# No [[build]] step — it's just a shell script; nothing to compile.
+
+# On-demand trigger. herdr's right-click "select a tree" opens a worktree through
+# a UI path that does NOT emit a worktree event, so the [[events]] hooks below
+# never fire for it. Bind a key to this action (type = "plugin_action",
+# command = "worktree-layout.apply-layout") and press it after selecting a tree —
+# the script falls back to the focused pane. Safe to press anywhere: it no-ops
+# unless the focused workspace is a fresh single-pane one.
+[[actions]]
+id = "apply-layout"
+title = "Apply worktree layout"
+description = "Build the file-viewer + terminals layout in the current (single-pane) workspace."
+command = ["bash", "scripts/apply-layout.sh"]
+
+# herdr fires worktree.created for a brand-new worktree and worktree.opened when
+# an existing one is reopened into a fresh workspace. Both hand us a one-pane
+# workspace to fill, so they share one handler (which is idempotent — see the
+# script's pane-count guard).
+[[events]]
+on = "worktree.created"
+command = ["bash", "scripts/apply-layout.sh"]
+
+[[events]]
+on = "worktree.opened"
+command = ["bash", "scripts/apply-layout.sh"]
